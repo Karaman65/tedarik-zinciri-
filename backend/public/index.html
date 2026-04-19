@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Farm-to-Fork Tedarik Zinciri İzlenebilirlik Platformu — IoT, Recall, QR Trace Dashboard">
+  <title>🌿 Farm-to-Fork — Tedarik Zinciri İzlenebilirlik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* ===== RESET & VARIABLES ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-primary: #0a0f1a;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.7);
+      --bg-card-hover: rgba(30, 41, 59, 0.8);
+      --bg-glass: rgba(16, 185, 129, 0.05);
+      --border: rgba(16, 185, 129, 0.15);
+      --border-hover: rgba(16, 185, 129, 0.4);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #10b981;
+      --accent-light: #34d399;
+      --accent-dark: #059669;
+      --danger: #ef4444;
+      --danger-light: #f87171;
+      --warning: #f59e0b;
+      --warning-light: #fbbf24;
+      --info: #3b82f6;
+      --info-light: #60a5fa;
+      --purple: #8b5cf6;
+      --gradient-1: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      --gradient-2: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      --gradient-3: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+      --gradient-4: linear-gradient(135deg, #06b6d4 0%, #10b981 100%);
+      --shadow: 0 4px 24px rgba(0,0,0,0.3);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.4);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    button { cursor: pointer; font-family: inherit; }
+    input, select, textarea {
+      font-family: inherit;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.875rem;
+      transition: var(--transition);
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+    input::placeholder { color: var(--text-muted); }
+    select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* ===== LAYOUT ===== */
+    .app { display: flex; min-height: 100vh; }
+    
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: 260px;
+      min-height: 100vh;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 100;
+      transition: var(--transition);
+    }
+    .sidebar-header {
+      padding: 24px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-header h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: var(--gradient-1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .sidebar-header p {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    .sidebar-nav { flex: 1; padding: 12px; overflow-y: auto; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: var(--transition);
+      cursor: pointer;
+      border: 1px solid transparent;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover {
+      background: var(--bg-glass);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+    .nav-item.active {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--accent-light);
+      border-color: var(--border-hover);
+      font-weight: 600;
+    }
+    .nav-item .icon { font-size: 1.15rem; width: 24px; text-align: center; }
+    .nav-item .badge {
+      margin-left: auto;
+      background: var(--danger);
+      color: white;
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+    .sidebar-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    .sidebar-footer .status-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+    .sidebar-footer .status-dot.ok { background: var(--accent); }
+    .sidebar-footer .status-dot.err { background: var(--danger); }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+    /* ===== MAIN CONTENT ===== */
+    .main { flex: 1; margin-left: 260px; padding: 0; min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      background: rgba(10, 15, 26, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-title { font-size: 1.25rem; font-weight: 700; }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+    .topbar-right .health-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      background: var(--bg-card);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+    .content { padding: 28px 32px; }
+    .page { display: none; animation: fadeIn 0.35s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: var(--transition);
+    }
+    .card:hover { border-color: var(--border-hover); }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .card-header h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ===== METRIC CARDS ===== */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 3px;
+    }
+    .metric-card.green::before { background: var(--gradient-1); }
+    .metric-card.blue::before { background: var(--gradient-2); }
+    .metric-card.orange::before { background: var(--gradient-3); }
+    .metric-card.cyan::before { background: var(--gradient-4); }
+    .metric-card:hover { transform: translateY(-2px); border-color: var(--border-hover); box-shadow: var(--shadow); }
+    .metric-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .metric-value { font-size: 1.75rem; font-weight: 800; }
+    .metric-value.green { color: var(--accent-light); }
+    .metric-value.blue { color: var(--info-light); }
+    .metric-value.orange { color: var(--warning-light); }
+    .metric-value.red { color: var(--danger-light); }
+    .metric-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* ===== GRID LAYOUTS ===== */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    @media (max-width: 1200px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    /* ===== TABLE ===== */
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.825rem; }
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      background: rgba(16, 185, 129, 0.05);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      color: var(--text-secondary);
+    }
+    tr:hover td { background: rgba(16, 185, 129, 0.03); color: var(--text-primary); }
+
+    /* ===== BADGES ===== */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .badge.green { background: rgba(16,185,129,0.15); color: var(--accent-light); }
+    .badge.red { background: rgba(239,68,68,0.15); color: var(--danger-light); }
+    .badge.orange { background: rgba(245,158,11,0.15); color: var(--warning-light); }
+    .badge.blue { background: rgba(59,130,246,0.15); color: var(--info-light); }
+    .badge.purple { background: rgba(139,92,246,0.15); color: #a78bfa; }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.825rem;
+      font-weight: 600;
+      border: none;
+      transition: var(--transition);
+    }
+    .btn-primary { background: var(--gradient-1); color: white; }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(16,185,129,0.3); }
+    .btn-secondary { background: var(--bg-secondary); color: var(--text-secondary); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: rgba(239,68,68,0.15); color: var(--danger-light); border: 1px solid rgba(239,68,68,0.3); }
+    .btn-danger:hover { background: rgba(239,68,68,0.25); }
+    .btn-sm { padding: 6px 14px; font-size: 0.75rem; }
+    .btn-block { width: 100%; justify-content: center; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ===== FORMS ===== */
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    /* ===== TOAST ===== */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 0.825rem;
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      animation: slideIn 0.3s ease;
+      min-width: 280px;
+      box-shadow: var(--shadow-lg);
+    }
+    .toast.success { background: rgba(16,185,129,0.9); color: white; }
+    .toast.error { background: rgba(239,68,68,0.9); color: white; }
+    .toast.info { background: rgba(59,130,246,0.9); color: white; }
+    @keyframes slideIn { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+
+    /* ===== ALERT STREAM ===== */
+    .alert-stream {
+      max-height: 400px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .alert-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(239,68,68,0.05);
+      border: 1px solid rgba(239,68,68,0.15);
+      border-radius: 10px;
+      font-size: 0.825rem;
+      animation: fadeIn 0.3s ease;
+    }
+    .alert-item .alert-icon { font-size: 1.3rem; }
+    .alert-item .alert-body { flex: 1; }
+    .alert-item .alert-time { font-size: 0.7rem; color: var(--text-muted); }
+
+    /* ===== CHAIN NODES ===== */
+    .journey-chain {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 0.75rem;
+    }
+    .journey-node {
+      padding: 4px 10px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-secondary);
+    }
+    .journey-arrow { color: var(--accent); font-weight: 700; }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-bar {
+      height: 8px;
+      background: var(--bg-secondary);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.8s ease;
+    }
+    .progress-fill.green { background: var(--gradient-1); }
+    .progress-fill.orange { background: var(--gradient-3); }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.5; }
+    .empty-state p { font-size: 0.875rem; }
+
+    /* ===== LOADING ===== */
+    .loading-spinner {
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== SSE LIVE INDICATOR ===== */
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      color: var(--danger-light);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .live-dot {
+      width: 8px; height: 8px;
+      background: var(--danger);
+      border-radius: 50%;
+      animation: pulse 1s infinite;
+    }
+
+    /* ===== TABS ===== */
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      background: var(--bg-secondary);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: rgba(16,185,129,0.15); color: var(--accent-light); }
+    .tab-btn:hover { color: var(--text-primary); }
+
+    /* ===== TOKEN BAR ===== */
+    .token-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    .token-bar code {
+      color: var(--accent);
+      font-family: 'Courier New', monospace;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .sidebar { width: 60px; }
+      .sidebar .nav-item span, .sidebar-header p, .sidebar-footer { display: none; }
+      .sidebar-header h1 { font-size: 1rem; }
+      .main { margin-left: 60px; }
+      .content { padding: 16px; }
+      .topbar { padding: 12px 16px; }
+      .metrics-grid { grid-template-columns: 1fr 1fr; }
+      .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>🌿 Farm-to-Fork</h1>
+      <p>Tedarik Zinciri İzlenebilirlik</p>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <div class="nav-item active" data-page="dashboard"><span class="icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" data-page="entities"><span class="icon">📦</span><span>Tedarik Zinciri</span></div>
+      <div class="nav-item" data-page="sensors"><span class="icon">🌡️</span><span>IoT Sensörler</span></div>
+      <div class="nav-item" data-page="alerts"><span class="icon">🚨</span><span>Alarmlar</span><span class="badge" id="alert-badge" style="display:none">0</span></div>
+      <div class="nav-item" data-page="recall"><span class="icon">🔍</span><span>Recall Sorgusu</span></div>
+      <div class="nav-item" data-page="trace"><span class="icon">📱</span><span>QR Trace</span></div>
+      <div class="nav-item" data-page="shiptrack"><span class="icon">🚚</span><span>Sevkiyat Takip</span></div>
+      <div class="nav-item" data-page="audit"><span class="icon">📜</span><span>Audit Trail</span></div>
+    </nav>
+    <div class="sidebar-footer" id="sidebar-footer">
+      <span class="status-dot ok" id="health-dot"></span>
+      <span id="health-text">Bağlanıyor...</span>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topbar-title">📊 Dashboard</div>
+      <div class="topbar-right">
+        <div class="token-bar">
+          🔐 <code id="token-display">Token yok</code>
+          <button class="btn btn-sm btn-primary" id="btn-get-token">Token Al</button>
+        </div>
+        <div class="health-indicator" id="health-details">
+          <span class="status-dot ok" id="neo4j-dot"></span> Neo4j
+          <span class="status-dot ok" id="scylla-dot"></span> Scylla
+          <span class="status-dot ok" id="redis-dot"></span> Redis
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ==================== PAGE: DASHBOARD ==================== -->
+      <div class="page active" id="page-dashboard">
+        <div class="metrics-grid" id="dashboard-metrics"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h3>🚨 Compromised Rotalar (Top 5)</h3></div>
+            <div class="table-container">
+              <table><thead><tr><th>Kaynak</th><th>Hedef</th><th>İhlal</th></tr></thead><tbody id="tbl-compromised"></tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>📦 Son Batch'ler</h3></div>
+            <div class="table-container">
+              <table><thead><tr><th>Batch ID</th><th>Ürün</th><th>Organik</th></tr></thead><tbody id="tbl-recent-batches"></tbody></table>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>🌿 Organik Oran</h3></div>
+          <div id="organic-bar-container"></div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE: ENTITIES ==================== -->
+      <div class="page" id="page-entities">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-entity="farms">🌾 Çiftlikler</button>
+          <button class="tab-btn" data-entity="factories">🏭 Fabrikalar</button>
+          <button class="tab-btn" data-entity="warehouses">🏢 Depolar</button>
+          <button class="tab-btn" data-entity="stores">🏪 Mağazalar</button>
+          <button class="tab-btn" data-entity="batches">📦 Batch</button>
+          <button class="tab-btn" data-entity="lots">📋 Lot</button>
+          <button class="tab-btn" data-entity="shipments">🚚 Sevkiyat</button>
+        </div>
+
+        <!-- FARM FORM -->
+        <div class="card" id="entity-form-farms" style="margin-bottom:20px">
+          <div class="card-header"><h3>🌾 Yeni Çiftlik Oluştur</h3></div>
+          <div class="form-row">
+            <div class="form-group"><label>Çiftlik ID*</label><input id="f-farm-id" placeholder="FRM-001"></div>
+            <div class="form-group"><label>Ad*</label><input id="f-farm-name" placeholder="Aydın İncir Çiftliği"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Adres</label><input id="f-farm-address" placeholder="Aydın/Germencik"></div>
+            <div class="form-group"><label>Enlem</label><input id="f-farm-lat" type="number" step="0.01" placeholder="37.85"></div>
+            <div class="form-group"><label>Boylam</label><input id="f-farm-lng" type="number" step="0.01" placeholder="27.85"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Sertifikalar (virgülle)</label><input id="f-farm-certs" placeholder="organic,gi_aydin_inciri"></div>
+            <div class="form-group"><label>Tarım Sicil No</label><input id="f-farm-sicil" placeholder="0100000111"></div>
+          </div>
+          <button class="btn btn-primary" onclick="createFarm()">✅ Çiftlik Oluştur</button>
+        </div>
+
+        <!-- FACTORY FORM -->
+        <div class="card" id="entity-form-factories" style="margin-bottom:20px;display:none">
+          <div class="card-header"><h3>🏭 Yeni Fabrika Oluştur</h3></div>
+          <div class="form-row">
+            <div class="form-group"><label>Fabrika ID*</label><input id="f-fac-id" placeholder="FAC-001"></div>
+            <div class="form-group"><label>Ad*</label><input id="f-fac-name" placeholder="İzmir Paketleme Tesisi"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>GMP Sertifika</label><input id="f-fac-gmp" placeholder="TR-01-ABC"></div>
+            <div class="form-group"><label>Adres</label><input id="f-fac-address" placeholder="İzmir OSB"></div>
+          </div>
+          <button class="btn btn-primary" onclick="createFactory()">✅ Fabrika Oluştur</button>
+        </div>
+
+        <!-- WAREHOUSE FORM -->
+        <div class="card" id="entity-form-warehouses" style="margin-bottom:20px;display:none">
+          <div class="card-header"><h3>🏢 Yeni Depo Oluştur</h3></div>
+          <div class="form-row">
+            <div class="form-group"><label>Depo ID*</label><input id="f-wh-id" placeholder="WHS-001"></div>
+            <div class="form-group"><label>Ad*</label><input id="f-wh-name" placeholder="İstanbul Merkez Depo"></div>
+          </div>
+          <button class="btn btn-primary" onclick="createWarehouse()">✅ Depo Oluştur</button>
+        </div>
+
+        <!-- STORE FORM -->
+        <div class="card" id="entity-form-stores" style="margin-bottom:20px;display:none">
+          <div class="card-header"><h3>🏪 Yeni Mağaza Oluştur</h3></div>
+          <div class="form-row">
+            <div class="form-group"><label>Mağaza ID*</label><input id="f-st-id" placeholder="STR-MIG-001"></div>
+            <div class="form-group"><label>Ad*</label><input id="f-st-name" placeholder="Migros Ankara"></div>
+          </div>
+          <button class="btn btn-primary" onclick="createStore()">✅ Mağaza Oluştur</button>
+        </div>
+
+        <!-- BATCH FORM -->
+        <div class="card" id="entity-form-batches" style="margin-bottom:20px;display:none">
+          <div class="card-header"><h3>📦 Yeni Batch Oluştur</h3></div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Batch ID*</label><input id="f-batch-id" placeholder="BATCH-001"></div>
+            <div class="form-group"><label>Çiftlik ID*</label><input id="f-batch-farm" placeholder="FRM-001"></div>
+            <div class="form-group"><label>Fabrika ID</label><input id="f-batch-fac" placeholder="FAC-001"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Ürün Adı*</label><input id="f-batch-product" placeholder="Kuru İncir 500g"></div>
+            <div class="form-group"><label>GTIN</label><input id="f-batch-gtin" placeholder="8690123456789"></div>
+            <div class="form-group"><label>Miktar</label><input id="f-batch-qty" type="number" placeholder="2000"></div>
+          </div>
+          <div class="form-group">
+            <label><input type="checkbox" id="f-batch-organic"> Organik</label>
+          </div>
+          <button class="btn btn-primary" onclick="createBatch()">✅ Batch Oluştur</button>
+        </div>
+
+        <!-- LOT FORM -->
+        <div class="card" id="entity-form-lots" style="margin-bottom:20px;display:none">
+          <div class="card-header"><h3>📋 Yeni Lot Oluştur</h3></div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Lot ID*</label><input id="f-lot-id" placeholder="LOT-001"></div>
+            <div class="form-group"><label>Batch ID*</label><input id="f-lot-batch" placeholder="BATCH-001"></div>
+            <div class="form-group"><label>Miktar</label><input id="f-lot-qty" type="number" placeholder="100"></div>
+          </div>
+          <button class="btn btn-primary" onclick="createLot()">✅ Lot Oluştur</button>
+        </div>
+
+        <!-- SHIPMENT FORM -->
+        <div class="card" id="entity-form-shipments" style="margin-bottom:20px;display:none">
+          <div class="card-header"><h3>🚚 Yeni Sevkiyat Oluştur</h3></div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Sevkiyat ID*</label><input id="f-ship-id" placeholder="SHP-001"></div>
+            <div class="form-group"><label>Kaynak ID*</label><input id="f-ship-from" placeholder="FAC-001"></div>
+            <div class="form-group"><label>Hedef ID*</label><input id="f-ship-to" placeholder="WHS-001"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label>Sensör ID</label><input id="f-ship-sensor" placeholder="SNS-001"></div>
+            <div class="form-group"><label>Max Sıcaklık (°C)</label><input id="f-ship-temp" type="number" value="4"></div>
+            <div class="form-group"><label>Lot ID'ler (virgülle)</label><input id="f-ship-lots" placeholder="LOT-001,LOT-002"></div>
+          </div>
+          <button class="btn btn-primary" onclick="createShipment()">✅ Sevkiyat Oluştur</button>
+        </div>
+
+        <!-- ENTITY LIST -->
+        <div class="card">
+          <div class="card-header">
+            <h3 id="entity-list-title">🌾 Çiftlik Listesi</h3>
+            <button class="btn btn-sm btn-secondary" id="btn-refresh-entities" onclick="loadEntityList()">🔄 Yenile</button>
+          </div>
+          <div class="table-container" id="entity-list-container">
+            <div class="empty-state"><div class="icon">📦</div><p>Yükleniyor...</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE: SENSORS ==================== -->
+      <div class="page" id="page-sensors">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h3>🌡️ Sensör Event Gönder</h3></div>
+            <div class="form-row">
+              <div class="form-group"><label>Sensör ID*</label><input id="f-sns-id" placeholder="SNS-042"></div>
+              <div class="form-group"><label>Sevkiyat ID*</label><input id="f-sns-ship" placeholder="SHP-2025-001"></div>
+            </div>
+            <div class="form-row-3">
+              <div class="form-group"><label>Sıcaklık (°C)*</label><input id="f-sns-temp" type="number" step="0.1" placeholder="3.5"></div>
+              <div class="form-group"><label>Nem (%)</label><input id="f-sns-hum" type="number" placeholder="45"></div>
+              <div class="form-group"><label>Batarya (%)</label><input id="f-sns-bat" type="number" value="100"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>GPS Enlem</label><input id="f-sns-lat" type="number" step="0.001" placeholder="40.9"></div>
+              <div class="form-group"><label>GPS Boylam</label><input id="f-sns-lng" type="number" step="0.001" placeholder="29.1"></div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="sendSensorEvent()">📡 Event Gönder</button>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>📊 Son Okuma (Redis)</h3></div>
+            <div class="form-group">
+              <label>Sensör ID</label>
+              <div style="display:flex;gap:8px">
+                <input id="f-sns-last-id" placeholder="SNS-042">
+                <button class="btn btn-sm btn-secondary" onclick="getLastReading()">Sorgula</button>
+              </div>
+            </div>
+            <div id="last-reading-result" style="margin-top:12px">
+              <div class="empty-state"><div class="icon">📊</div><p>Sensör ID girin ve sorgulayın</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE: ALERTS ==================== -->
+      <div class="page" id="page-alerts">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>🚨 Aktif Alarmlar</h3>
+              <button class="btn btn-sm btn-secondary" onclick="loadActiveAlerts()">🔄 Yenile</button>
+            </div>
+            <div class="alert-stream" id="active-alerts">
+              <div class="empty-state"><div class="icon">🔔</div><p>Yükleniyor...</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>📡 Canlı Alarm Akışı (SSE)</h3>
+              <div class="live-indicator" id="sse-status"><div class="live-dot"></div> CANLI</div>
+            </div>
+            <div class="alert-stream" id="sse-alerts">
+              <div class="empty-state"><div class="icon">📡</div><p>SSE bağlantısı bekleniyor...</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+          <div class="card-header"><h3>📜 Alarm Geçmişi</h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="f-alert-ship" placeholder="Sevkiyat ID (opsiyonel)" style="width:200px">
+              <button class="btn btn-sm btn-secondary" onclick="loadAlertHistory()">Sorgula</button>
+            </div>
+          </div>
+          <div class="table-container" id="alert-history-table">
+            <div class="empty-state"><div class="icon">📜</div><p>Sorgulamak için butona tıklayın</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE: RECALL ==================== -->
+      <div class="page" id="page-recall">
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header"><h3>🔍 Downstream Recall Sorgusu</h3></div>
+          <p style="color:var(--text-muted);font-size:0.825rem;margin-bottom:16px">"Bu batch nereye gitti?" — Neo4j graph traversal ile &lt;100ms içinde cevap</p>
+          <div style="display:flex;gap:8px;align-items:flex-end">
+            <div class="form-group" style="flex:1;margin-bottom:0"><label>Batch ID</label><input id="f-recall-batch" placeholder="BATCH-2025-001"></div>
+            <button class="btn btn-primary" onclick="runRecall()">🔍 Recall Sorgula</button>
+            <button class="btn btn-secondary" onclick="runRecallStoresOnly()">🏪 Sadece Mağazalar</button>
+            <button class="btn btn-secondary" onclick="downloadRecallCSV()">📥 CSV Export</button>
+          </div>
+        </div>
+        <div id="recall-results">
+          <div class="card"><div class="empty-state"><div class="icon">🔍</div><p>Batch ID girin ve sorgulayın</p></div></div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE: TRACE ==================== -->
+      <div class="page" id="page-trace">
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header"><h3>📱 QR Tüketici Trace (Public)</h3></div>
+          <p style="color:var(--text-muted);font-size:0.825rem;margin-bottom:16px">Tüketici QR tarama simülasyonu — Auth gerektirmez</p>
+          <div style="display:flex;gap:8px;align-items:flex-end">
+            <div class="form-group" style="flex:1;margin-bottom:0"><label>GTIN</label><input id="f-trace-gtin" placeholder="86900010000001"></div>
+            <div class="form-group" style="flex:1;margin-bottom:0"><label>Batch ID</label><input id="f-trace-batch" placeholder="BATCH-2025-001"></div>
+            <button class="btn btn-primary" onclick="runTrace()">📱 İzle</button>
+          </div>
+        </div>
+        <div id="trace-results">
+          <div class="card"><div class="empty-state"><div class="icon">📱</div><p>GTIN + Batch ID girin ve izleyin</p></div></div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE: SHIPMENT TRACKING ==================== -->
+      <div class="page" id="page-shiptrack">
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header"><h3>🚚 Sevkiyat Takip & Analiz</h3></div>
+          <div style="display:flex;gap:8px;align-items:flex-end">
+            <div class="form-group" style="flex:1;margin-bottom:0"><label>Sevkiyat ID</label><input id="f-track-ship" placeholder="SHP-2025-001"></div>
+            <button class="btn btn-primary" onclick="loadShipmentTrack()">🗺️ GPS Track</button>
+            <button class="btn btn-secondary" onclick="loadShipmentChart()">📈 Sıcaklık Chart</button>
+          </div>
+        </div>
+        <div class="grid-2" id="shiptrack-results">
+          <div class="card"><div class="empty-state"><div class="icon">🗺️</div><p>GPS Track verileri burada görünecek</p></div></div>
+          <div class="card"><div class="empty-state"><div class="icon">📈</div><p>Sıcaklık chart verileri burada görünecek</p></div></div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE: AUDIT ==================== -->
+      <div class="page" id="page-audit">
+        <div class="card" style="margin-bottom:20px">
+          <div class="card-header"><h3>📜 Audit Trail — Blockchain Hash Chain</h3></div>
+          <p style="color:var(--text-muted);font-size:0.825rem;margin-bottom:16px">Append-only, immutable kayıt zinciri. SHA-256 hash chain ile tamper detection.</p>
+          <div style="display:flex;gap:8px;align-items:flex-end">
+            <div class="form-group" style="flex:1;margin-bottom:0"><label>Entity ID</label><input id="f-audit-entity" placeholder="BATCH-2025-001"></div>
+            <button class="btn btn-primary" onclick="loadAuditTrail()">🔗 Sorgula</button>
+          </div>
+        </div>
+        <div id="audit-results">
+          <div class="card"><div class="empty-state"><div class="icon">🔗</div><p>Entity ID girin ve sorgulayın</p></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ==================== STATE ====================
+let TOKEN = '';
+let DEVICE_TOKEN = '';
+let currentEntity = 'farms';
+let sseSource = null;
+
+// ==================== API HELPER ====================
+async function api(method, path, body = null, useToken = true) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (useToken && TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const res = await fetch(path, opts);
+    const data = await res.json().catch(() => null);
+    return { status: res.status, data, ok: res.ok };
+  } catch (err) {
+    return { status: 0, data: null, ok: false, error: err.message };
+  }
+}
+
+async function apiDevice(method, path, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (DEVICE_TOKEN) headers['Authorization'] = `Bearer ${DEVICE_TOKEN}`;
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data, ok: res.ok };
+}
+
+// ==================== TOAST ====================
+function toast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+}
+
+// ==================== NAVIGATION ====================
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const page = item.dataset.page;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(`page-${page}`).classList.add('active');
+    const titles = {
+      dashboard: '📊 Dashboard', entities: '📦 Tedarik Zinciri', sensors: '🌡️ IoT Sensörler',
+      alerts: '🚨 Alarmlar', recall: '🔍 Recall Sorgusu', trace: '📱 QR Trace',
+      shiptrack: '🚚 Sevkiyat Takip', audit: '📜 Audit Trail'
+    };
+    document.getElementById('topbar-title').textContent = titles[page] || page;
+    if (page === 'dashboard') loadDashboard();
+    if (page === 'entities') loadEntityList();
+    if (page === 'alerts') { loadActiveAlerts(); connectSSE(); }
+  });
+});
+
+// Entity tab navigation
+document.querySelectorAll('.tab-btn[data-entity]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentEntity = btn.dataset.entity;
+    document.querySelectorAll('.tab-btn[data-entity]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    // Show/hide forms
+    document.querySelectorAll('[id^="entity-form-"]').forEach(f => f.style.display = 'none');
+    const form = document.getElementById(`entity-form-${currentEntity}`);
+    if (form) form.style.display = 'block';
+    loadEntityList();
+  });
+});
+
+// ==================== AUTH TOKEN ====================
+document.getElementById('btn-get-token').addEventListener('click', async () => {
+  const { data } = await api('POST', '/auth/token', { role: 'admin', sub: 'dashboard-admin' }, false);
+  if (data?.token) {
+    TOKEN = data.token;
+    document.getElementById('token-display').textContent = TOKEN.substring(0, 20) + '...';
+    toast('Admin token alındı!');
+    // Also get device token
+    const dev = await api('POST', '/auth/token', { role: 'device', sub: 'dashboard-device' }, false);
+    if (dev.data?.token) DEVICE_TOKEN = dev.data.token;
+    loadDashboard();
+  } else {
+    toast('Token alınamadı!', 'error');
+  }
+});
+
+// ==================== HEALTH CHECK ====================
+async function checkHealth() {
+  try {
+    const { data } = await api('GET', '/health', null, false);
+    if (!data) throw new Error('No data');
+    const dots = { neo4j: 'neo4j-dot', scylladb: 'scylla-dot', redis: 'redis-dot' };
+    let allOk = true;
+    for (const [svc, dotId] of Object.entries(dots)) {
+      const dot = document.getElementById(dotId);
+      const ok = data.services?.[svc]?.status === 'ok';
+      dot.className = `status-dot ${ok ? 'ok' : 'err'}`;
+      if (!ok) allOk = false;
+    }
+    const hDot = document.getElementById('health-dot');
+    hDot.className = `status-dot ${allOk ? 'ok' : 'err'}`;
+    document.getElementById('health-text').textContent = allOk ? 'Tüm servisler çalışıyor' : 'Bazı servisler arızalı';
+  } catch {
+    document.getElementById('health-dot').className = 'status-dot err';
+    document.getElementById('health-text').textContent = 'Bağlantı yok';
+  }
+}
+
+// ==================== DASHBOARD ====================
+async function loadDashboard() {
+  if (!TOKEN) return;
+  const { data } = await api('GET', '/admin/dashboard');
+  if (!data?.metrics) return;
+  const m = data.metrics;
+
+  const metricsHTML = `
+    <div class="metric-card green"><div class="metric-label">Toplam Çiftlik</div><div class="metric-value green">${m.total_farms}</div><div class="metric-sub">HARVESTED → Batch</div></div>
+    <div class="metric-card green"><div class="metric-label">Toplam Fabrika</div><div class="metric-value green">${m.total_factories}</div><div class="metric-sub">PROCESSED_AT</div></div>
+    <div class="metric-card blue"><div class="metric-label">Toplam Batch</div><div class="metric-value blue">${m.total_batches}</div><div class="metric-sub">${m.organic_batch_count} organik</div></div>
+    <div class="metric-card blue"><div class="metric-label">Toplam Lot</div><div class="metric-value blue">${m.total_lots}</div><div class="metric-sub">PACKAGED_INTO</div></div>
+    <div class="metric-card cyan"><div class="metric-label">Aktif Sevkiyat</div><div class="metric-value green">${m.active_shipments}</div><div class="metric-sub">in_transit</div></div>
+    <div class="metric-card orange"><div class="metric-label">Compromised</div><div class="metric-value red">${m.compromised_shipments}</div><div class="metric-sub">Soğuk zincir kırıldı</div></div>
+    <div class="metric-card orange"><div class="metric-label">Aktif Alarm</div><div class="metric-value orange">${m.active_alerts}</div><div class="metric-sub">Redis alerts:active</div></div>
+    <div class="metric-card green"><div class="metric-label">Depo</div><div class="metric-value green">${m.total_warehouses}</div><div class="metric-sub">${m.total_stores} mağaza</div></div>
+  `;
+  document.getElementById('dashboard-metrics').innerHTML = metricsHTML;
+
+  // Update alert badge
+  const badge = document.getElementById('alert-badge');
+  if (m.active_alerts > 0) { badge.style.display = 'inline'; badge.textContent = m.active_alerts; }
+  else { badge.style.display = 'none'; }
+
+  // Compromised routes table
+  const compHTML = (data.top_compromised_routes || []).map(r => `
+    <tr><td>${r.from || '-'}</td><td>${r.to || '-'}</td><td><span class="badge red">${r.violation_count}</span></td></tr>
+  `).join('') || '<tr><td colspan="3" style="text-align:center;color:var(--text-muted)">Compromised rota yok ✅</td></tr>';
+  document.getElementById('tbl-compromised').innerHTML = compHTML;
+
+  // Recent batches
+  const batchHTML = (data.recent_batches || []).map(b => `
+    <tr><td><code>${b.batch_id}</code></td><td>${b.product || '-'}</td><td>${b.organic ? '<span class="badge green">🌿 Organik</span>' : '<span class="badge blue">Standart</span>'}</td></tr>
+  `).join('') || '<tr><td colspan="3" style="text-align:center;color:var(--text-muted)">Batch yok</td></tr>';
+  document.getElementById('tbl-recent-batches').innerHTML = batchHTML;
+
+  // Organic bar
+  const pct = parseFloat(m.organic_batch_percentage) || 0;
+  document.getElementById('organic-bar-container').innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:0.825rem;color:var(--text-secondary)">
+      <span>🌿 Organik: ${m.organic_batch_count} / ${m.organic_batch_total}</span>
+      <span style="font-weight:700;color:var(--accent)">${pct}%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill green" style="width:${pct}%"></div></div>
+  `;
+}
+
+// ==================== ENTITY CRUD ====================
+async function createFarm() {
+  const body = {
+    farm_id: document.getElementById('f-farm-id').value,
+    name: document.getElementById('f-farm-name').value,
+    address: document.getElementById('f-farm-address').value,
+    location_lat: parseFloat(document.getElementById('f-farm-lat').value) || 0,
+    location_lng: parseFloat(document.getElementById('f-farm-lng').value) || 0,
+    certifications: document.getElementById('f-farm-certs').value.split(',').map(s => s.trim()).filter(Boolean),
+    tarim_sicil_no: document.getElementById('f-farm-sicil').value,
+  };
+  const { ok, data } = await api('POST', '/farms', body);
+  ok ? toast(`Çiftlik oluşturuldu: ${body.farm_id}`) : toast(data?.error || 'Hata!', 'error');
+  if (ok) loadEntityList();
+}
+async function createFactory() {
+  const body = {
+    factory_id: document.getElementById('f-fac-id').value,
+    name: document.getElementById('f-fac-name').value,
+    gmp_cert: document.getElementById('f-fac-gmp').value,
+    address: document.getElementById('f-fac-address').value,
+  };
+  const { ok, data } = await api('POST', '/factories', body);
+  ok ? toast(`Fabrika oluşturuldu: ${body.factory_id}`) : toast(data?.error || 'Hata!', 'error');
+  if (ok) loadEntityList();
+}
+async function createWarehouse() {
+  const body = { warehouse_id: document.getElementById('f-wh-id').value, name: document.getElementById('f-wh-name').value };
+  const { ok, data } = await api('POST', '/warehouses', body);
+  ok ? toast(`Depo oluşturuldu`) : toast(data?.error || 'Hata!', 'error');
+  if (ok) loadEntityList();
+}
+async function createStore() {
+  const body = { store_id: document.getElementById('f-st-id').value, name: document.getElementById('f-st-name').value };
+  const { ok, data } = await api('POST', '/stores', body);
+  ok ? toast(`Mağaza oluşturuldu`) : toast(data?.error || 'Hata!', 'error');
+  if (ok) loadEntityList();
+}
+async function createBatch() {
+  const body = {
+    batch_id: document.getElementById('f-batch-id').value,
+    farm_id: document.getElementById('f-batch-farm').value,
+    factory_id: document.getElementById('f-batch-fac').value || undefined,
+    product_name: document.getElementById('f-batch-product').value,
+    gtin: document.getElementById('f-batch-gtin').value,
+    quantity: parseInt(document.getElementById('f-batch-qty').value) || 0,
+    organic: document.getElementById('f-batch-organic').checked,
+  };
+  const { ok, data } = await api('POST', '/batches', body);
+  ok ? toast(`Batch oluşturuldu: ${body.batch_id}`) : toast(data?.error || 'Hata!', 'error');
+  if (ok) loadEntityList();
+}
+async function createLot() {
+  const body = {
+    lot_id: document.getElementById('f-lot-id').value,
+    batch_id: document.getElementById('f-lot-batch').value,
+    quantity: parseInt(document.getElementById('f-lot-qty').value) || 0,
+  };
+  const { ok, data } = await api('POST', '/lots', body);
+  ok ? toast(`Lot oluşturuldu: ${body.lot_id}`) : toast(data?.error || 'Hata!', 'error');
+  if (ok) loadEntityList();
+}
+async function createShipment() {
+  const lots = document.getElementById('f-ship-lots').value.split(',').map(s => s.trim()).filter(Boolean);
+  const body = {
+    shipment_id: document.getElementById('f-ship-id').value,
+    from_id: document.getElementById('f-ship-from').value,
+    to_id: document.getElementById('f-ship-to').value,
+    sensor_id: document.getElementById('f-ship-sensor').value,
+    required_temp_max: parseFloat(document.getElementById('f-ship-temp').value) || 4,
+    lots,
+  };
+  const { ok, data } = await api('POST', '/shipments', body);
+  ok ? toast(`Sevkiyat oluşturuldu: ${body.shipment_id}`) : toast(data?.error || 'Hata!', 'error');
+  if (ok) loadEntityList();
+}
+
+async function loadEntityList() {
+  if (!TOKEN) { document.getElementById('entity-list-container').innerHTML = '<div class="empty-state"><div class="icon">🔐</div><p>Önce token alın</p></div>'; return; }
+  const titles = { farms:'🌾 Çiftlik',factories:'🏭 Fabrika',warehouses:'🏢 Depo',stores:'🏪 Mağaza',batches:'📦 Batch',lots:'📋 Lot',shipments:'🚚 Sevkiyat' };
+  document.getElementById('entity-list-title').textContent = `${titles[currentEntity] || ''} Listesi`;
+  
+  const { data } = await api('GET', `/${currentEntity}`);
+  if (!data) { document.getElementById('entity-list-container').innerHTML = '<div class="empty-state"><div class="icon">❌</div><p>Veri yüklenemedi</p></div>'; return; }
+
+  const items = data[currentEntity] || data.farms || data.factories || data.warehouses || data.stores || data.batches || data.lots || data.shipments || [];
+  if (items.length === 0) { document.getElementById('entity-list-container').innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>Henüz kayıt yok</p></div>'; return; }
+
+  // Build table based on entity type
+  let headers = '', rows = '';
+  switch (currentEntity) {
+    case 'farms':
+      headers = '<th>ID</th><th>Ad</th><th>Adres</th><th>Sertifikalar</th>';
+      rows = items.map(f => `<tr><td><code>${f.farm_id}</code></td><td>${f.name}</td><td>${f.address||'-'}</td><td>${(f.certifications||[]).map(c=>`<span class="badge ${c.startsWith('gi_')?'purple':'green'}">${c}</span>`).join(' ')}</td></tr>`).join('');
+      break;
+    case 'factories':
+      headers = '<th>ID</th><th>Ad</th><th>GMP</th><th>Adres</th>';
+      rows = items.map(f => `<tr><td><code>${f.factory_id}</code></td><td>${f.name}</td><td><span class="badge blue">${f.gmp_cert||'-'}</span></td><td>${f.address||'-'}</td></tr>`).join('');
+      break;
+    case 'warehouses':
+      headers = '<th>ID</th><th>Ad</th><th>Bölgeler</th>';
+      rows = items.map(w => `<tr><td><code>${w.warehouse_id}</code></td><td>${w.name}</td><td>${(w.temp_zones||[]).join(', ')}</td></tr>`).join('');
+      break;
+    case 'stores':
+      headers = '<th>ID</th><th>Ad</th><th>Adres</th>';
+      rows = items.map(s => `<tr><td><code>${s.store_id}</code></td><td>${s.name}</td><td>${s.address||'-'}</td></tr>`).join('');
+      break;
+    case 'batches':
+      headers = '<th>ID</th><th>Ürün</th><th>GTIN</th><th>Miktar</th><th>Organik</th>';
+      rows = items.map(b => `<tr><td><code>${b.batch_id}</code></td><td>${b.product_name||'-'}</td><td>${b.gtin||'-'}</td><td>${b.quantity||0}</td><td>${b.organic?'<span class="badge green">🌿</span>':'<span class="badge blue">—</span>'}</td></tr>`).join('');
+      break;
+    case 'lots':
+      headers = '<th>Lot ID</th><th>Batch</th><th>Miktar</th>';
+      rows = items.map(l => `<tr><td><code>${l.lot_id}</code></td><td><code>${l.batch_id||'-'}</code></td><td>${l.quantity||0}</td></tr>`).join('');
+      break;
+    case 'shipments':
+      headers = '<th>ID</th><th>Kaynak</th><th>Hedef</th><th>Durum</th><th>Sensör</th>';
+      rows = items.map(s => {
+        const badge = s.status === 'compromised' ? 'red' : s.status === 'completed' ? 'green' : 'blue';
+        return `<tr><td><code>${s.shipment_id}</code></td><td>${s.from_id||'-'}</td><td>${s.to_id||'-'}</td><td><span class="badge ${badge}">${s.status}</span></td><td>${s.sensor_id||'-'}</td></tr>`;
+      }).join('');
+      break;
+  }
+  document.getElementById('entity-list-container').innerHTML = `<table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ==================== SENSORS ====================
+async function sendSensorEvent() {
+  if (!DEVICE_TOKEN) { toast('Önce token alın!', 'error'); return; }
+  const body = {
+    sensor_id: document.getElementById('f-sns-id').value,
+    shipment_id: document.getElementById('f-sns-ship').value,
+    temperature: parseFloat(document.getElementById('f-sns-temp').value),
+    humidity: parseFloat(document.getElementById('f-sns-hum').value) || undefined,
+    battery: parseInt(document.getElementById('f-sns-bat').value) || undefined,
+    gps_lat: parseFloat(document.getElementById('f-sns-lat').value) || undefined,
+    gps_lng: parseFloat(document.getElementById('f-sns-lng').value) || undefined,
+  };
+  const { ok, data } = await apiDevice('POST', '/sensors/event', body);
+  if (ok) {
+    if (data.duplicate) toast('Duplicate event — zaten kayıtlı', 'info');
+    else toast(`Event kaydedildi: ${data.event_id}`);
+  } else {
+    toast(data?.error || 'Hata!', 'error');
+  }
+}
+
+async function getLastReading() {
+  const sensorId = document.getElementById('f-sns-last-id').value;
+  if (!sensorId) { toast('Sensör ID girin', 'error'); return; }
+  const { ok, data } = await api('GET', `/sensors/${sensorId}/last`, null, false);
+  const container = document.getElementById('last-reading-result');
+  if (ok && data) {
+    container.innerHTML = `
+      <div class="metrics-grid" style="grid-template-columns:1fr 1fr">
+        <div class="metric-card green"><div class="metric-label">Sıcaklık</div><div class="metric-value green">${parseFloat(data.temperature).toFixed(1)}°C</div></div>
+        <div class="metric-card blue"><div class="metric-label">Nem</div><div class="metric-value blue">${parseFloat(data.humidity).toFixed(0)}%</div></div>
+      </div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:8px">
+        📍 GPS: ${parseFloat(data.gps_lat||0).toFixed(4)}, ${parseFloat(data.gps_lng||0).toFixed(4)}<br>
+        🔋 Batarya: ${data.battery || '-'}%<br>
+        ⏰ Son: ${data.timestamp || '-'}<br>
+        🚚 Sevkiyat: ${data.shipment_id || '-'}
+      </div>
+    `;
+  } else {
+    container.innerHTML = '<div class="empty-state"><div class="icon">❌</div><p>Okuma bulunamadı</p></div>';
+  }
+}
+
+// ==================== ALERTS ====================
+async function loadActiveAlerts() {
+  if (!TOKEN) return;
+  const { data } = await api('GET', '/alerts/active');
+  const container = document.getElementById('active-alerts');
+  if (!data?.alerts || data.alerts.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">✅</div><p>Aktif alarm yok</p></div>';
+    return;
+  }
+  container.innerHTML = data.alerts.map(a => `
+    <div class="alert-item">
+      <span class="alert-icon">🚨</span>
+      <div class="alert-body">
+        <strong>${a.violation_type === 'temp_exceed' ? '🌡️ Sıcaklık Aşımı' : a.violation_type === 'humidity_exceed' ? '💧 Nem Aşımı' : '📡 ' + a.violation_type}</strong><br>
+        <span style="font-size:0.75rem;color:var(--text-muted)">Sevkiyat: ${a.shipment_id} | Sensör: ${a.sensor_id} | Gerçek: ${a.actual_value}${a.violation_type.includes('temp') ? '°C' : '%'} > Eşik: ${a.threshold}${a.violation_type.includes('temp') ? '°C' : '%'}</span>
+      </div>
+      <span class="alert-time">${new Date(a.timestamp).toLocaleString('tr-TR')}</span>
+    </div>
+  `).join('');
+}
+
+function connectSSE() {
+  if (sseSource) return;
+  const container = document.getElementById('sse-alerts');
+  container.innerHTML = '';
+  try {
+    sseSource = new EventSource('/alerts/stream');
+    sseSource.addEventListener('coldchain_violation', (e) => {
+      const alert = JSON.parse(e.data);
+      const el = document.createElement('div');
+      el.className = 'alert-item';
+      el.innerHTML = `
+        <span class="alert-icon">⚡</span>
+        <div class="alert-body">
+          <strong>${alert.violation_type}</strong> — ${alert.shipment_id}<br>
+          <span style="font-size:0.75rem;color:var(--text-muted)">${alert.actual_value}°C > ${alert.threshold}°C | ${alert.sensor_id}</span>
+        </div>
+        <span class="alert-time">${new Date(alert.timestamp).toLocaleTimeString('tr-TR')}</span>
+      `;
+      container.prepend(el);
+      // Update badge
+      const badge = document.getElementById('alert-badge');
+      badge.style.display = 'inline';
+      badge.textContent = parseInt(badge.textContent || '0') + 1;
+    });
+    sseSource.addEventListener('heartbeat', () => {});
+    sseSource.onerror = () => { document.getElementById('sse-status').innerHTML = '<div class="live-dot" style="background:var(--warning)"></div> Bağlantı kurulamadı'; };
+  } catch {}
+}
+
+async function loadAlertHistory() {
+  if (!TOKEN) return;
+  const shipId = document.getElementById('f-alert-ship').value;
+  const url = shipId ? `/alerts/history?shipment_id=${shipId}` : '/alerts/history';
+  const { data } = await api('GET', url);
+  const container = document.getElementById('alert-history-table');
+  if (!data?.violations || data.violations.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">✅</div><p>İhlal kaydı yok</p></div>';
+    return;
+  }
+  container.innerHTML = `<table><thead><tr><th>Sevkiyat</th><th>Tür</th><th>Eşik</th><th>Gerçek</th><th>Sensör</th><th>Çözüldü</th><th>Zaman</th></tr></thead><tbody>
+    ${data.violations.map(v => `<tr>
+      <td><code>${v.shipment_id}</code></td>
+      <td><span class="badge ${v.violation_type==='temp_exceed'?'red':'orange'}">${v.violation_type}</span></td>
+      <td>${v.threshold}</td><td>${typeof v.actual_value === 'number' ? v.actual_value.toFixed(1) : v.actual_value}</td>
+      <td>${v.sensor_id||'-'}</td>
+      <td>${v.resolved ? '<span class="badge green">✅</span>' : '<span class="badge red">❌</span>'}</td>
+      <td style="font-size:0.7rem">${new Date(v.violation_time).toLocaleString('tr-TR')}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+// ==================== RECALL ====================
+async function runRecall() {
+  const batchId = document.getElementById('f-recall-batch').value;
+  if (!batchId || !TOKEN) { toast('Batch ID girin ve token alın', 'error'); return; }
+  document.getElementById('recall-results').innerHTML = '<div class="card"><div style="text-align:center;padding:32px"><div class="loading-spinner"></div></div></div>';
+  const { data } = await api('GET', `/recall/${batchId}`);
+  if (!data) { document.getElementById('recall-results').innerHTML = '<div class="card"><div class="empty-state"><div class="icon">❌</div><p>Sonuç bulunamadı</p></div></div>'; return; }
+  
+  document.getElementById('recall-results').innerHTML = `
+    <div class="metrics-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+      <div class="metric-card green"><div class="metric-label">Sorgu Süresi</div><div class="metric-value green">${data.query_time_ms}ms</div></div>
+      <div class="metric-card blue"><div class="metric-label">Toplam Hedef</div><div class="metric-value blue">${data.total_destinations || 0}</div></div>
+      <div class="metric-card orange"><div class="metric-label">Mağaza</div><div class="metric-value orange">${(data.stores||[]).length}</div></div>
+      <div class="metric-card cyan"><div class="metric-label">Depo</div><div class="metric-value green">${(data.warehouses||[]).length}</div></div>
+    </div>
+    ${data.cache_hit ? '<div style="margin-bottom:12px"><span class="badge green">⚡ Cache Hit — Redis</span></div>' : ''}
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h3>🏪 Mağazalar (${(data.stores||[]).length})</h3></div>
+        <div class="table-container"><table><thead><tr><th>ID</th><th>Ad</th><th>Lot</th><th>Miktar</th></tr></thead><tbody>
+          ${(data.stores||[]).map(s => `<tr><td><code>${s.store_id||s.dest_id}</code></td><td>${s.name||'-'}</td><td>${s.lot_id||'-'}</td><td>${s.quantity||0}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center">Yok</td></tr>'}
+        </tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>🏢 Depolar (${(data.warehouses||[]).length})</h3></div>
+        <div class="table-container"><table><thead><tr><th>ID</th><th>Ad</th><th>Lot</th><th>Miktar</th></tr></thead><tbody>
+          ${(data.warehouses||[]).map(w => `<tr><td><code>${w.warehouse_id||w.dest_id}</code></td><td>${w.name||'-'}</td><td>${w.lot_id||'-'}</td><td>${w.quantity||0}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center">Yok</td></tr>'}
+        </tbody></table></div>
+      </div>
+    </div>
+  `;
+}
+
+async function runRecallStoresOnly() {
+  const batchId = document.getElementById('f-recall-batch').value;
+  if (!batchId || !TOKEN) { toast('Batch ID girin', 'error'); return; }
+  const { data } = await api('GET', `/recall/${batchId}/stores-only`);
+  if (!data) return;
+  document.getElementById('recall-results').innerHTML = `
+    <div class="card">
+      <div class="card-header"><h3>🏪 Sadece Mağazalar — ${data.total || 0} sonuç (${data.query_time_ms}ms)</h3></div>
+      <div class="table-container"><table><thead><tr><th>Mağaza ID</th><th>Ad</th><th>Adres</th></tr></thead><tbody>
+        ${(data.stores||[]).map(s => `<tr><td><code>${s.store_id}</code></td><td>${s.name||'-'}</td><td>${s.address||'-'}</td></tr>`).join('') || '<tr><td colspan="3">Yok</td></tr>'}
+      </tbody></table></div>
+    </div>`;
+}
+
+function downloadRecallCSV() {
+  const batchId = document.getElementById('f-recall-batch').value;
+  if (!batchId || !TOKEN) { toast('Batch ID ve token gerekli', 'error'); return; }
+  window.open(`/recall/${batchId}/csv?token=${TOKEN}`, '_blank');
+  toast('CSV dosyası indiriliyor...', 'info');
+}
+
+// ==================== TRACE ====================
+async function runTrace() {
+  const gtin = document.getElementById('f-trace-gtin').value;
+  const batchId = document.getElementById('f-trace-batch').value;
+  if (!gtin || !batchId) { toast('GTIN ve Batch ID girin', 'error'); return; }
+  
+  document.getElementById('trace-results').innerHTML = '<div class="card"><div style="text-align:center;padding:32px"><div class="loading-spinner"></div></div></div>';
+  const { data } = await api('GET', `/trace/${gtin}/${batchId}`, null, false);
+  if (!data || !data.product) { document.getElementById('trace-results').innerHTML = '<div class="card"><div class="empty-state"><div class="icon">❌</div><p>Ürün bulunamadı</p></div></div>'; return; }
+
+  const coldChainIcon = data.cold_chain_ok ? '✅' : '❌';
+  const organicIcon = data.organic_verified ? '🌿' : '—';
+
+  document.getElementById('trace-results').innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><h3>📦 ${data.product}</h3><span class="badge blue">${data.query_time_ms}ms</span></div>
+      <div class="metrics-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="metric-card green"><div class="metric-label">Soğuk Zincir</div><div class="metric-value ${data.cold_chain_ok?'green':'red'}">${coldChainIcon}</div></div>
+        <div class="metric-card green"><div class="metric-label">Organik</div><div class="metric-value green">${organicIcon}</div></div>
+        <div class="metric-card blue"><div class="metric-label">GTIN</div><div class="metric-value blue" style="font-size:1rem">${data.gtin||'-'}</div></div>
+        <div class="metric-card blue"><div class="metric-label">Son Kullanma</div><div class="metric-value blue" style="font-size:0.9rem">${data.expiration ? new Date(data.expiration).toLocaleDateString('tr-TR') : '-'}</div></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h3>🌾 Kaynak</h3></div>
+        <p><strong>Çiftlik:</strong> ${data.origin?.farm || '-'}</p>
+        <p><strong>Konum:</strong> ${data.origin?.location || '-'}</p>
+        <p><strong>Sertifikalar:</strong> ${(data.origin?.certifications||[]).map(c=>`<span class="badge ${c.startsWith('gi_')?'purple':'green'}">${c}</span>`).join(' ') || '-'}</p>
+        ${data.processed_at ? `<p style="margin-top:8px"><strong>Fabrika:</strong> ${data.processed_at}</p>` : ''}
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>🛤️ Yolculuk</h3></div>
+        <div class="journey-chain">
+          ${(data.journey||[]).map((j,i) => `${i>0?'<span class="journey-arrow">→</span>':''}<span class="journey-node">${j.step}: ${j.name||j.location}</span>`).join('')}
+        </div>
+        ${data.cold_chain_details && data.cold_chain_details.length > 0 ? `
+          <div style="margin-top:16px">
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px">Sevkiyat Durumları:</p>
+            ${data.cold_chain_details.map(s => `<span class="badge ${s.status==='compromised'?'red':s.status==='completed'?'green':'blue'}" style="margin-right:4px">${s.shipment_id}: ${s.status}</span>`).join('')}
+          </div>` : ''}
+      </div>
+    </div>
+    ${data.cache_hit ? '<div style="margin-top:8px"><span class="badge green">⚡ Cache Hit — Redis</span></div>' : ''}
+  `;
+}
+
+// ==================== SHIPMENT TRACKING ====================
+async function loadShipmentTrack() {
+  const shipId = document.getElementById('f-track-ship').value;
+  if (!shipId || !TOKEN) { toast('Sevkiyat ID girin', 'error'); return; }
+  const { data } = await api('GET', `/shipments/${shipId}/track`);
+  const container = document.getElementById('shiptrack-results');
+  if (!data?.points || data.points.length === 0) { container.innerHTML = '<div class="card" style="grid-column:span 2"><div class="empty-state"><div class="icon">🗺️</div><p>GPS track verisi bulunamadı</p></div></div>'; return; }
+
+  // Build track table + simple visualization
+  const points = data.points;
+  container.innerHTML = `
+    <div class="card">
+      <div class="card-header"><h3>🗺️ GPS Track — ${points.length} Nokta</h3></div>
+      <div style="max-height:400px;overflow-y:auto">
+        <table><thead><tr><th>#</th><th>Zaman</th><th>Enlem</th><th>Boylam</th><th>Hız</th></tr></thead><tbody>
+          ${points.slice(0, 50).map((p,i) => `<tr><td>${i+1}</td><td style="font-size:0.7rem">${new Date(p.time).toLocaleString('tr-TR')}</td><td>${p.lat?.toFixed(4)}</td><td>${p.lng?.toFixed(4)}</td><td>${(p.speed||0).toFixed(1)} km/h</td></tr>`).join('')}
+          ${points.length > 50 ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">... ve ${points.length - 50} nokta daha</td></tr>` : ''}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>📍 Rota Özeti</h3></div>
+      <div class="metric-card green" style="margin-bottom:12px"><div class="metric-label">Başlangıç</div><div class="metric-value green" style="font-size:1rem">${points[0].lat?.toFixed(4)}, ${points[0].lng?.toFixed(4)}</div><div class="metric-sub">${new Date(points[0].time).toLocaleString('tr-TR')}</div></div>
+      <div class="metric-card blue" style="margin-bottom:12px"><div class="metric-label">Bitiş</div><div class="metric-value blue" style="font-size:1rem">${points[points.length-1].lat?.toFixed(4)}, ${points[points.length-1].lng?.toFixed(4)}</div><div class="metric-sub">${new Date(points[points.length-1].time).toLocaleString('tr-TR')}</div></div>
+      <div class="metric-card cyan"><div class="metric-label">Toplam Nokta</div><div class="metric-value green">${points.length}</div></div>
+    </div>
+  `;
+}
+
+async function loadShipmentChart() {
+  const shipId = document.getElementById('f-track-ship').value;
+  if (!shipId || !TOKEN) { toast('Sevkiyat ID girin', 'error'); return; }
+  const { data } = await api('GET', `/shipments/${shipId}/chart?metric=temperature&interval=5min`);
+  const container = document.getElementById('shiptrack-results');
+  if (!data?.data || data.data.length === 0) { container.innerHTML = '<div class="card" style="grid-column:span 2"><div class="empty-state"><div class="icon">📈</div><p>Chart verisi bulunamadı</p></div></div>'; return; }
+
+  const chartData = data.data;
+  const maxTemp = Math.max(...chartData.map(d => d.max || 0));
+  const minTemp = Math.min(...chartData.map(d => d.min || 0));
+  const range = (maxTemp - minTemp) || 1;
+
+  // Simple ASCII/HTML bar chart
+  container.innerHTML = `
+    <div class="card" style="grid-column:span 2">
+      <div class="card-header"><h3>📈 Sıcaklık Chart — ${chartData.length} Nokta (5 dk aralık)</h3><span class="badge blue">${data.metric}</span></div>
+      <div style="display:flex;gap:2px;align-items:flex-end;height:200px;padding:12px 0;overflow-x:auto">
+        ${chartData.map(d => {
+          const height = ((d.avg - minTemp) / range * 100) || 5;
+          const isHigh = d.avg > 4;
+          return `<div style="flex:1;min-width:4px;max-width:12px;height:${Math.max(height,3)}%;background:${isHigh ? 'var(--danger)' : 'var(--accent)'};border-radius:2px 2px 0 0;transition:height 0.3s" title="${d.avg?.toFixed(1)}°C @ ${new Date(d.time).toLocaleTimeString('tr-TR')}"></div>`;
+        }).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-muted);margin-top:4px">
+        <span>Min: ${minTemp.toFixed(1)}°C</span>
+        <span>Ort: ${(chartData.reduce((s,d)=>s+(d.avg||0),0)/chartData.length).toFixed(1)}°C</span>
+        <span>Max: ${maxTemp.toFixed(1)}°C</span>
+      </div>
+      <div class="table-container" style="margin-top:16px;max-height:300px;overflow-y:auto">
+        <table><thead><tr><th>Zaman</th><th>Min</th><th>Ort</th><th>Max</th><th>Sayı</th></tr></thead><tbody>
+          ${chartData.slice(0, 50).map(d => `<tr><td style="font-size:0.7rem">${new Date(d.time).toLocaleString('tr-TR')}</td><td>${d.min?.toFixed(1) ?? '-'}</td><td><strong>${d.avg?.toFixed(1) ?? '-'}</strong></td><td>${d.max?.toFixed(1) ?? '-'}</td><td>${d.count}</td></tr>`).join('')}
+        </tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== AUDIT TRAIL ====================
+async function loadAuditTrail() {
+  const entityId = document.getElementById('f-audit-entity').value;
+  if (!entityId || !TOKEN) { toast('Entity ID girin', 'error'); return; }
+  const { data } = await api('GET', `/admin/audit-trail/${entityId}`);
+  const container = document.getElementById('audit-results');
+  if (!data?.events) { container.innerHTML = '<div class="card"><div class="empty-state"><div class="icon">❌</div><p>Audit trail bulunamadı</p></div></div>'; return; }
+
+  container.innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <h3>🔗 ${entityId} — ${data.total} Event</h3>
+        <span class="badge ${data.chain_valid ? 'green' : 'red'}">${data.chain_valid ? '✅ Chain Geçerli (Tamper-Free)' : '❌ Chain KIRILDI! (Tamper Detected)'}</span>
+      </div>
+      <div class="table-container">
+        <table><thead><tr><th>Zaman</th><th>Aksiyon</th><th>Tür</th><th>Kullanıcı</th><th>Hash (ilk 16)</th><th>Detaylar</th></tr></thead><tbody>
+          ${data.events.map(e => `<tr>
+            <td style="font-size:0.7rem">${new Date(e.timestamp).toLocaleString('tr-TR')}</td>
+            <td><span class="badge ${e.action==='CREATE'?'green':e.action==='MIX'?'purple':'blue'}">${e.action}</span></td>
+            <td>${e.entity_type||'-'}</td>
+            <td>${e.user_id||'system'}</td>
+            <td><code style="font-size:0.65rem;color:var(--accent)">${(e.hash||'').substring(0,16)}…</code></td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;font-size:0.7rem;white-space:nowrap" title='${JSON.stringify(e.details)}'>${JSON.stringify(e.details).substring(0,60)}…</td>
+          </tr>`).join('')}
+        </tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== INIT ====================
+async function init() {
+  await checkHealth();
+  setInterval(checkHealth, 30000);
+  // Auto-get token
+  try {
+    const { data } = await api('POST', '/auth/token', { role: 'admin', sub: 'dashboard-admin' }, false);
+    if (data?.token) {
+      TOKEN = data.token;
+      document.getElementById('token-display').textContent = TOKEN.substring(0, 20) + '...';
+      const dev = await api('POST', '/auth/token', { role: 'device', sub: 'dashboard-device' }, false);
+      if (dev.data?.token) DEVICE_TOKEN = dev.data.token;
+      loadDashboard();
+    }
+  } catch {}
+}
+
+init();
+</script>
+</body>
+</html>

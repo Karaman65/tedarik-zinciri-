@@ -1,0 +1,115 @@
+services:
+  neo4j:
+    image: neo4j:5-community
+    container_name: neo4j-supplychain
+    restart: unless-stopped
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: neo4j/tedarik_zinciri_2025
+      NEO4J_PLUGINS: '["apoc","graph-data-science"]'
+      NEO4J_dbms_memory_heap_max__size: 1G
+      NEO4J_dbms_memory_pagecache_size: 512M
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+      - ./init-neo.cypher:/var/lib/neo4j/import/init-neo.cypher
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    networks:
+      - supplychain
+
+  scylla:
+    image: scylladb/scylla:latest
+    container_name: scylla-iot
+    restart: unless-stopped
+    ports:
+      - "9042:9042"
+    command: ["--smp", "2", "--memory", "2G", "--overprovisioned", "1", "--api-address", "0.0.0.0"]
+    volumes:
+      - scylla-data:/var/lib/scylla
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe cluster' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+    networks:
+      - supplychain
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis-alerts
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - supplychain
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: traceability-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.example
+    volumes:
+      - ./init-scylla.cql:/app/init-scylla.cql:ro
+      - ./init-neo.cypher:/app/init-neo.cypher:ro
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      scylla:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - supplychain
+
+  alert-worker:
+    build:
+      context: ./alert-worker
+      dockerfile: Dockerfile
+    container_name: alert-worker
+    volumes:
+      - ./init-scylla.cql:/app/init-scylla.cql:ro
+    restart: unless-stopped
+    env_file:
+      - .env.example
+    depends_on:
+      backend:
+        condition: service_started
+      neo4j:
+        condition: service_healthy
+      scylla:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - supplychain
+
+volumes:
+  neo4j-data:
+  neo4j-logs:
+  scylla-data:
+  redis-data:
+
+networks:
+  supplychain:
+    driver: bridge

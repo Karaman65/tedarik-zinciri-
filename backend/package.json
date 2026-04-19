@@ -1,0 +1,28 @@
+{
+  "name": "farm-to-fork-backend",
+  "version": "1.0.0",
+  "description": "Tedarik Zinciri İzlenebilirlik — Farm-to-Fork Traceability API",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node src/seed.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "neo4j-driver": "^5.25.0",
+    "cassandra-driver": "^4.7.2",
+    "redis": "^4.7.0",
+    "jsonwebtoken": "^9.0.2",
+    "uuid": "^10.0.0",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "dotenv": "^16.4.5",
+    "qrcode": "^1.5.4",
+    "csv-parse": "^5.5.6",
+    "csv-stringify": "^6.5.1",
+    "multer": "^1.4.5-lts.1"
+  }
+}

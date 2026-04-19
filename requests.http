@@ -1,0 +1,314 @@
+### Farm-to-Fork Traceability API — HTTP Requests
+### Use with VS Code REST Client extension
+
+@baseUrl = http://localhost:3000
+
+### ================================================================
+### AUTH — Get Tokens
+### ================================================================
+
+### Admin Token
+# @name getAdminToken
+POST {{baseUrl}}/auth/token
+Content-Type: application/json
+
+{
+  "role": "admin",
+  "sub": "admin-user"
+}
+
+###
+@adminToken = {{getAdminToken.response.body.token}}
+
+### Device Token
+# @name getDeviceToken
+POST {{baseUrl}}/auth/token
+Content-Type: application/json
+
+{
+  "role": "device",
+  "sub": "SNS-042"
+}
+
+###
+@deviceToken = {{getDeviceToken.response.body.token}}
+
+### ================================================================
+### HEALTH CHECK
+### ================================================================
+
+### Health Check (3 DB)
+GET {{baseUrl}}/health
+
+### ================================================================
+### TASK 2 — ENTITY CRUD
+### ================================================================
+
+### Create Farm
+POST {{baseUrl}}/farms
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "farm_id": "FRM-001",
+  "name": "Germencik İncir Çiftliği",
+  "certifications": ["organic", "gi_aydin_inciri"],
+  "address": "Aydın/Germencik",
+  "location_lat": 37.85,
+  "location_lng": 27.6,
+  "tarim_sicil_no": "09020050000123"
+}
+
+### List Farms
+GET {{baseUrl}}/farms
+Authorization: Bearer {{adminToken}}
+
+### Create Factory
+POST {{baseUrl}}/factories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "factory_id": "FAC-002",
+  "name": "Ege Gıda Paketleme",
+  "gmp_cert": "TR-35-XYZ",
+  "address": "İzmir OSB"
+}
+
+### Create Warehouse
+POST {{baseUrl}}/warehouses
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "warehouse_id": "WHS-007",
+  "name": "İstanbul Merkez Depo",
+  "temp_zones": ["ambient", "chilled", "frozen"]
+}
+
+### Create Store
+POST {{baseUrl}}/stores
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "store_id": "STR-A101-15",
+  "name": "Migros Ataşehir",
+  "address": "İstanbul/Ataşehir"
+}
+
+### Create Batch (with HARVESTED + PROCESSED_AT)
+POST {{baseUrl}}/batches
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "batch_id": "BATCH-2025-001-AYD",
+  "farm_id": "FRM-001",
+  "factory_id": "FAC-002",
+  "gtin": "8690123456789",
+  "product_name": "Kuru İncir 500g",
+  "produced_at": "2025-09-15T00:00:00Z",
+  "expires_at": "2026-09-15T00:00:00Z",
+  "quantity": 2000,
+  "unit": "pack",
+  "organic": true
+}
+
+### Create Lot
+POST {{baseUrl}}/lots
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "lot_id": "LOT-001",
+  "batch_id": "BATCH-2025-001-AYD",
+  "package_code": "PKG-0987",
+  "quantity": 100
+}
+
+### Create Shipment
+POST {{baseUrl}}/shipments
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "shipment_id": "SHP-042",
+  "from_id": "FAC-002",
+  "to_id": "WHS-007",
+  "lots": ["LOT-001"],
+  "vehicle_plate": "09-ABC-123",
+  "driver_id": "DRV-045",
+  "required_temp_max": 4,
+  "required_temp_min": -2,
+  "sensor_id": "SNS-042"
+}
+
+### Sell Lot to Store
+POST {{baseUrl}}/lots/LOT-001/sell
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "store_id": "STR-A101-15"
+}
+
+### Mix Batches
+POST {{baseUrl}}/batches/mix
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "parent_batch_ids": ["BATCH-2025-001-AYD"],
+  "child_batch_id": "MIX-BATCH-X",
+  "product_name": "İncir Karışımı",
+  "quantity": 500
+}
+
+### QR Code Generation
+GET {{baseUrl}}/qr/8690123456789/BATCH-2025-001-AYD
+
+### ================================================================
+### TASK 3 — IoT SENSOR INGEST
+### ================================================================
+
+### Single Sensor Event (Normal)
+POST {{baseUrl}}/sensors/event
+Authorization: Bearer {{deviceToken}}
+Content-Type: application/json
+
+{
+  "sensor_id": "SNS-042",
+  "shipment_id": "SHP-042",
+  "temperature": 3.5,
+  "humidity": 45,
+  "gps_lat": 40.9,
+  "gps_lng": 29.1
+}
+
+### Sensor Event (Violation — temp > 4)
+POST {{baseUrl}}/sensors/event
+Authorization: Bearer {{deviceToken}}
+Content-Type: application/json
+
+{
+  "sensor_id": "SNS-042",
+  "shipment_id": "SHP-042",
+  "temperature": 7.8,
+  "humidity": 55,
+  "gps_lat": 40.95,
+  "gps_lng": 29.15,
+  "timestamp": "2025-09-20T14:30:00Z"
+}
+
+### Bulk Sensor Events
+POST {{baseUrl}}/sensors/events/bulk
+Authorization: Bearer {{deviceToken}}
+Content-Type: application/json
+
+{
+  "events": [
+    {"sensor_id": "SNS-042", "shipment_id": "SHP-042", "temperature": 3.2, "humidity": 44, "gps_lat": 40.91, "gps_lng": 29.11, "timestamp": "2025-09-20T08:01:00Z"},
+    {"sensor_id": "SNS-042", "shipment_id": "SHP-042", "temperature": 3.4, "humidity": 43, "gps_lat": 40.92, "gps_lng": 29.12, "timestamp": "2025-09-20T08:02:00Z"},
+    {"sensor_id": "SNS-042", "shipment_id": "SHP-042", "temperature": 3.6, "humidity": 46, "gps_lat": 40.93, "gps_lng": 29.13, "timestamp": "2025-09-20T08:03:00Z"}
+  ]
+}
+
+### Get Last Reading
+GET {{baseUrl}}/sensors/SNS-042/last
+
+### ================================================================
+### TASK 4 — COLD CHAIN ALERTS
+### ================================================================
+
+### Active Alerts
+GET {{baseUrl}}/alerts/active
+Authorization: Bearer {{adminToken}}
+
+### Alert History
+GET {{baseUrl}}/alerts/history?shipment_id=SHP-042
+Authorization: Bearer {{adminToken}}
+
+### Alert SSE Stream (keep open)
+GET {{baseUrl}}/alerts/stream
+
+### Resolve Alert
+POST {{baseUrl}}/alerts/resolve
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "shipment_id": "SHP-042",
+  "violation_type": "temp_exceed"
+}
+
+### ================================================================
+### TASK 5 — RECALL QUERY
+### ================================================================
+
+### Downstream Recall
+GET {{baseUrl}}/recall/BATCH-2025-001-AYD
+Authorization: Bearer {{adminToken}}
+
+### Stores-only Recall
+GET {{baseUrl}}/recall/BATCH-2025-001-AYD/stores-only
+Authorization: Bearer {{adminToken}}
+
+### CSV Export
+GET {{baseUrl}}/recall/BATCH-2025-001-AYD/csv
+Authorization: Bearer {{adminToken}}
+
+### ================================================================
+### TASK 6 — ORIGIN TRACE (PUBLIC)
+### ================================================================
+
+### Consumer QR Scan (no auth)
+GET {{baseUrl}}/trace/8690123456789/BATCH-2025-001-AYD
+
+### ================================================================
+### TASK 7 — SHIPMENT MAP
+### ================================================================
+
+### GPS Track
+GET {{baseUrl}}/shipments/SHP-042/track
+Authorization: Bearer {{adminToken}}
+
+### Temperature Chart
+GET {{baseUrl}}/shipments/SHP-042/chart?metric=temperature&interval=5min
+Authorization: Bearer {{adminToken}}
+
+### Humidity Chart
+GET {{baseUrl}}/shipments/SHP-042/chart?metric=humidity&interval=1min
+Authorization: Bearer {{adminToken}}
+
+### ================================================================
+### TASK 8 — CERTIFICATIONS
+### ================================================================
+
+### Batch Certifications
+GET {{baseUrl}}/batches/BATCH-2025-001-AYD/certifications
+Authorization: Bearer {{adminToken}}
+
+### Mixed Batch Certifications
+GET {{baseUrl}}/batches/MIX-BATCH-X/certifications
+Authorization: Bearer {{adminToken}}
+
+### ================================================================
+### TASK 9 — DASHBOARD
+### ================================================================
+
+### Dashboard Metrics
+GET {{baseUrl}}/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+### Recall Simulation
+GET {{baseUrl}}/admin/recall/simulate?batch_id=BATCH-2025-001-AYD
+Authorization: Bearer {{adminToken}}
+
+### Audit Trail
+GET {{baseUrl}}/admin/audit-trail/BATCH-2025-001-AYD
+Authorization: Bearer {{adminToken}}
+
+### Audit Trail for Farm
+GET {{baseUrl}}/admin/audit-trail/FRM-001
+Authorization: Bearer {{adminToken}}

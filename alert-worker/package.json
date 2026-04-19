@@ -1,0 +1,15 @@
+{
+  "name": "alert-worker",
+  "version": "1.0.0",
+  "description": "Cold Chain Alert Worker — Farm-to-Fork",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "neo4j-driver": "^5.25.0",
+    "cassandra-driver": "^4.7.2",
+    "redis": "^4.7.0",
+    "dotenv": "^16.4.5"
+  }
+}
