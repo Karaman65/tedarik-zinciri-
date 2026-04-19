@@ -858,7 +858,7 @@ async function api(method, path, body = null, useToken = true) {
   const opts = { method, headers };
   if (body) opts.body = JSON.stringify(body);
   try {
-    const res = await fetch(path, opts);
+    const res = await fetch('http://localhost:3000' + path, opts);
     const data = await res.json().catch(() => null);
     return { status: res.status, data, ok: res.ok };
   } catch (err) {
@@ -949,12 +949,11 @@ async function checkHealth() {
       dot.className = `status-dot ${ok ? 'ok' : 'err'}`;
       if (!ok) allOk = false;
     }
-    const hDot = document.getElementById('health-dot');
-    hDot.className = `status-dot ${allOk ? 'ok' : 'err'}`;
-    document.getElementById('health-text').textContent = allOk ? 'Tüm servisler çalışıyor' : 'Bazı servisler arızalı';
+    tDot.className = `status-dot ${allOk ? 'ok' : 'err'}`;
+    tText.textContent = allOk ? 'Tüm servisler çalışıyor' : 'Bazı servisler arızalı';
   } catch {
-    document.getElementById('health-dot').className = 'status-dot err';
-    document.getElementById('health-text').textContent = 'Bağlantı yok';
+    tDot.className = 'status-dot err';
+    tText.textContent = 'Bağlantı yok';
   }
 }
 
@@ -1200,29 +1199,27 @@ function connectSSE() {
   if (sseSource) return;
   const container = document.getElementById('sse-alerts');
   container.innerHTML = '';
-  try {
-    sseSource = new EventSource('/alerts/stream');
-    sseSource.addEventListener('coldchain_violation', (e) => {
-      const alert = JSON.parse(e.data);
-      const el = document.createElement('div');
-      el.className = 'alert-item';
-      el.innerHTML = `
-        <span class="alert-icon">⚡</span>
-        <div class="alert-body">
-          <strong>${alert.violation_type}</strong> — ${alert.shipment_id}<br>
-          <span style="font-size:0.75rem;color:var(--text-muted)">${alert.actual_value}°C > ${alert.threshold}°C | ${alert.sensor_id}</span>
-        </div>
-        <span class="alert-time">${new Date(alert.timestamp).toLocaleTimeString('tr-TR')}</span>
-      `;
-      container.prepend(el);
-      // Update badge
-      const badge = document.getElementById('alert-badge');
-      badge.style.display = 'inline';
-      badge.textContent = parseInt(badge.textContent || '0') + 1;
-    });
-    sseSource.addEventListener('heartbeat', () => {});
-    sseSource.onerror = () => { document.getElementById('sse-status').innerHTML = '<div class="live-dot" style="background:var(--warning)"></div> Bağlantı kurulamadı'; };
-  } catch {}
+  sseSource = new EventSource('http://localhost:3000/alerts/stream');
+  sseSource.addEventListener('coldchain_violation', (e) => {
+    const alert = JSON.parse(e.data);
+    const el = document.createElement('div');
+    el.className = 'alert-item';
+    el.innerHTML = `
+      <span class="alert-icon">⚡</span>
+      <div class="alert-body">
+        <strong>${alert.violation_type}</strong> — ${alert.shipment_id}<br>
+        <span style="font-size:0.75rem;color:var(--text-muted)">${alert.actual_value}°C > ${alert.threshold}°C | ${alert.sensor_id}</span>
+      </div>
+      <span class="alert-time">${new Date(alert.timestamp).toLocaleTimeString('tr-TR')}</span>
+    `;
+    container.prepend(el);
+    // Update badge
+    const badge = document.getElementById('alert-badge');
+    badge.style.display = 'inline';
+    badge.textContent = parseInt(badge.textContent || '0') + 1;
+  });
+  sseSource.addEventListener('heartbeat', () => {});
+  sseSource.onerror = () => { document.getElementById('sse-status').innerHTML = '<div class="live-dot" style="background:var(--warning)"></div> Bağlantı kurulamadı'; };
 }
 
 async function loadAlertHistory() {
@@ -1294,9 +1291,9 @@ async function runRecallStoresOnly() {
 }
 
 function downloadRecallCSV() {
-  const batchId = document.getElementById('f-recall-batch').value;
-  if (!batchId || !TOKEN) { toast('Batch ID ve token gerekli', 'error'); return; }
-  window.open(`/recall/${batchId}/csv?token=${TOKEN}`, '_blank');
+  const batch = document.getElementById('f-recall-batch').value.trim();
+  if(!batch) { toast('Batch ID giriniz', 'error'); return; }
+  window.open(`http://localhost:3000/recall/${batch}/csv?token=${TOKEN}`, '_blank');
   toast('CSV dosyası indiriliyor...', 'info');
 }
 

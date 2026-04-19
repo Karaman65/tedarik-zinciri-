@@ -104,6 +104,19 @@ services:
     networks:
       - supplychain
 
+  frontend:
+    image: nginx:alpine
+    container_name: traceability-ui
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+    networks:
+      - supplychain
+
 volumes:
   neo4j-data:
   neo4j-logs:

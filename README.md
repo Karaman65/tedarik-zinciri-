@@ -37,7 +37,7 @@ Ayrıca sisteme tam uyumlu, premium **Dark-Mode Arayüz (Dashboard UI)** gelişt
 ```text
 ┌─────────────────────────────────────────────────────────┐
 │                 FRONTEND DASHBOARD UI                   │
-│  (Modern Dark-Mode, Vanilla HTML+CSS+JS, Static Serve)  │
+│  (Modern Dark-Mode, NGINX Alpine, Separate Container)   │
 └──────────────────────────┬──────────────────────────────┘
                            │ HTTP / REST API (port 3000)
 ┌──────────────────────────▼──────────────────────────────┐
@@ -81,7 +81,7 @@ docker compose up -d
 
 > ⏱️ İlk başlatmada ScyllaDB ~60-90 saniye bekleyebilir. Servisler hazır olduğunda, aşağıdaki adresten harika **Frontend Arayüzüne** erişebilirsiniz:
 >
-> 🌐 **[http://localhost:3000](http://localhost:3000)**
+> 🌐 **[http://localhost:8080](http://localhost:8080)**
 > *(Karşınıza çıkacak olan Dashboard üzerinden "Token Al" ve tüm grafikleri inceleyebilirsiniz)*
 
 ### Adım 3: Servisleri Kontrol Et
@@ -234,7 +234,7 @@ node --test integration.test.js
 ```
 tedarik-zinciri/
 ├── README.md                      # Bu dosya
-├── docker-compose.yml             # 5 servis (Neo4j, ScyllaDB, Redis, Backend, Alert Worker)
+├── docker-compose.yml             # 6 servis (Neo4j, ScyllaDB, Redis, Backend, Alert Worker, Frontend)
 ├── .env.example                   # Ortam değişkenleri şablonu
 ├── .gitignore
 ├── init-neo.cypher                # Neo4j constraint & index init
@@ -265,12 +265,15 @@ tedarik-zinciri/
 │           ├── shipments.js       # GPS track + chart analytics
 │           ├── certifications.js  # Organic/GI certification tracking
 │           └── admin.js           # Dashboard, simulation, audit, bulk import
-│
 ├── alert-worker/
 │   ├── Dockerfile
 │   ├── package.json
 │   └── src/
 │       └── index.js               # Redis Pub/Sub listener + periodic GPS check
+│
+├── frontend/
+│   ├── Dockerfile                 # Nginx alpine server
+│   └── index.html                 # Single page application
 │
 ├── tests/
 │   └── integration.test.js        # Tüm 9 görev testi
