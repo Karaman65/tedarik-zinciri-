@@ -11,6 +11,24 @@ const neo4j = require('../db/neo4j');
 const { deviceAuth, authRequired } = require('../middleware/auth');
 const { validateRequired, validateTemperature, validateHumidity, validateCoordinates } = require('../middleware/validation');
 
+function buildDedupKey({ sensor_id, shipment_id, temperature, humidity, gps_lat, gps_lng, timestamp, eventTime }) {
+  if (timestamp) {
+    return `dedup:${sensor_id}:${eventTime.getTime()}`;
+  }
+
+  const receivedSecond = Math.floor(eventTime.getTime() / 1000);
+  return [
+    'dedup',
+    sensor_id,
+    shipment_id,
+    receivedSecond,
+    temperature,
+    humidity ?? 0,
+    gps_lat ?? 0,
+    gps_lng ?? 0,
+  ].join(':');
+}
+
 // ==================== SINGLE EVENT INGEST ====================
 
 router.post('/sensors/event', deviceAuth, async (req, res) => {
@@ -30,7 +48,7 @@ router.post('/sensors/event', deviceAuth, async (req, res) => {
 
     // Redis dedup check
     const redis = await redisDb.getClient();
-    const dedupKey = `dedup:${sensor_id}:${eventTime.getTime()}`;
+    const dedupKey = buildDedupKey({ sensor_id, shipment_id, temperature, humidity, gps_lat, gps_lng, timestamp, eventTime });
     const isNew = await redis.set(dedupKey, '1', { NX: true, EX: 60 });
 
     if (!isNew) {
@@ -127,7 +145,7 @@ router.post('/sensors/events/bulk', deviceAuth, async (req, res) => {
       const eventId = cassandra.types.TimeUuid.now();
 
       // Dedup
-      const dedupKey = `dedup:${sensor_id}:${eventTime.getTime()}`;
+      const dedupKey = buildDedupKey({ sensor_id, shipment_id, temperature, humidity, gps_lat, gps_lng, timestamp, eventTime });
       const isNew = await redis.set(dedupKey, '1', { NX: true, EX: 60 });
       if (!isNew) { duplicates++; continue; }
 

@@ -9,12 +9,10 @@
 
 | Alan | Değer |
 |------|-------|
-| Ad Soyad | `[Ahmet KARAMAN]` |
-| Öğrenci No | `[23080410029]` |
+| Ad Soyad | Ahmet KARAMAN |
+| Öğrenci No | 23080410029 |
 | Ders | NoSQL Veritabanı Sistemleri |
 | Dönem | Bahar 2025-2026 |
-
-> ⚠️ **Öğrenci bilgilerini doldurmalısınız!**
 
 ---
 

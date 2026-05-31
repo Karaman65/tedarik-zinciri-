@@ -30,16 +30,15 @@ router.get('/admin/dashboard', authRequired, async (req, res) => {
     );
 
     // 3. Total entities
-    const totals = await neo4j.runQuery(
-      `MATCH (f:Farm) WITH count(f) AS farms
-       MATCH (fa:Factory) WITH farms, count(fa) AS factories
-       MATCH (b:Batch) WITH farms, factories, count(b) AS batches
-       MATCH (l:Lot) WITH farms, factories, batches, count(l) AS lots
-       MATCH (s:Shipment) WITH farms, factories, batches, lots, count(s) AS shipments
-       MATCH (w:Warehouse) WITH farms, factories, batches, lots, shipments, count(w) AS warehouses
-       MATCH (st:Store) WITH farms, factories, batches, lots, shipments, warehouses, count(st) AS stores
-       RETURN farms, factories, batches, lots, shipments, warehouses, stores`
-    );
+    const [cFarm, cFac, cBat, cLot, cShip, cWh, cSt] = await Promise.all([
+      neo4j.runQuery(`MATCH (f:Farm) RETURN count(f) AS c`),
+      neo4j.runQuery(`MATCH (fa:Factory) RETURN count(fa) AS c`),
+      neo4j.runQuery(`MATCH (b:Batch) RETURN count(b) AS c`),
+      neo4j.runQuery(`MATCH (l:Lot) RETURN count(l) AS c`),
+      neo4j.runQuery(`MATCH (s:Shipment) RETURN count(s) AS c`),
+      neo4j.runQuery(`MATCH (w:Warehouse) RETURN count(w) AS c`),
+      neo4j.runQuery(`MATCH (st:Store) RETURN count(st) AS c`),
+    ]);
 
     // 4. Organic batches share
     const organicCount = await neo4j.runQuery(
@@ -64,7 +63,6 @@ router.get('/admin/dashboard', authRequired, async (req, res) => {
        ORDER BY b.created_at DESC LIMIT 10`
     );
 
-    const t = totals.length > 0 ? totals[0] : null;
     const o = organicCount.length > 0 ? organicCount[0] : null;
 
     res.json({
@@ -73,13 +71,13 @@ router.get('/admin/dashboard', authRequired, async (req, res) => {
         active_shipments: activeShipments[0]?.get('count')?.toNumber?.() ?? 0,
         compromised_shipments: compromisedShipments[0]?.get('count')?.toNumber?.() ?? 0,
         active_alerts: activeAlerts,
-        total_farms: t?.get('farms')?.toNumber?.() ?? 0,
-        total_factories: t?.get('factories')?.toNumber?.() ?? 0,
-        total_batches: t?.get('batches')?.toNumber?.() ?? 0,
-        total_lots: t?.get('lots')?.toNumber?.() ?? 0,
-        total_shipments: t?.get('shipments')?.toNumber?.() ?? 0,
-        total_warehouses: t?.get('warehouses')?.toNumber?.() ?? 0,
-        total_stores: t?.get('stores')?.toNumber?.() ?? 0,
+        total_farms: cFarm[0]?.get('c')?.toNumber?.() ?? 0,
+        total_factories: cFac[0]?.get('c')?.toNumber?.() ?? 0,
+        total_batches: cBat[0]?.get('c')?.toNumber?.() ?? 0,
+        total_lots: cLot[0]?.get('c')?.toNumber?.() ?? 0,
+        total_shipments: cShip[0]?.get('c')?.toNumber?.() ?? 0,
+        total_warehouses: cWh[0]?.get('c')?.toNumber?.() ?? 0,
+        total_stores: cSt[0]?.get('c')?.toNumber?.() ?? 0,
         organic_batch_total: o?.get('total')?.toNumber?.() ?? 0,
         organic_batch_count: o?.get('organic')?.toNumber?.() ?? 0,
         organic_batch_percentage: o ? ((o.get('organic')?.toNumber?.() ?? 0) / Math.max(1, o.get('total')?.toNumber?.() ?? 1) * 100).toFixed(1) : '0',
